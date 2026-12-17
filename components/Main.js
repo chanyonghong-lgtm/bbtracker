@@ -11,12 +11,14 @@ import Tips from './Tips';
 import Account from './Account';
 import EntrySheet from './EntrySheet';
 import { Bulb, Calendar, Chart, People, Today } from './Icons';
+import { Snowfall, Snowman } from './Festive';
+import { inFestiveSeason } from '@/lib/season';
 
 const byStart = (a, b) => (a.start_at < b.start_at ? -1 : a.start_at > b.start_at ? 1 : 0);
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
 
 export default function Main({ session }) {
-  const { t, lang } = useSettings();
+  const { t, lang, festiveOn } = useSettings();
   const uid = session.user.id;
   const [tab, setTab] = useState('today');
   const [child, setChild] = useState(null);
@@ -174,23 +176,27 @@ export default function Main({ session }) {
     ['family', People, t('family')],
   ];
   const go = (id) => { setTab(id); window.scrollTo(0, 0); };
+  const season = inFestiveSeason();
+  const festive = season && festiveOn;
 
   return (
-    <div className="app">
+    <div className={festive ? 'app festive' : 'app'}>
+      {festive && <Snowfall />}
       <header className="header">
         <div className="avatar" aria-hidden="true">{child.name.slice(0, 1)}</div>
         <div className="header-text">
           <h1>{child.name}</h1>
           <div className="muted">{[ageText(child.birthdate, t), fmtDate(tab === 'history' ? day : new Date(), lang)].filter(Boolean).join(' · ')}</div>
         </div>
+        {festive && <div className="header-snowman"><Snowman size={44} /></div>}
       </header>
 
       <main>
-        {tab === 'today' && <Home entries={entries} profiles={profiles} child={child} quick={quick} onOpen={setSheet} onTips={() => go('tips')} />}
+        {tab === 'today' && <Home entries={entries} profiles={profiles} child={child} quick={quick} onOpen={setSheet} onTips={() => go('tips')} festive={festive} />}
         {tab === 'history' && <History entries={entries} day={day} setDay={setDay} profiles={profiles} onOpen={setSheet} />}
         {tab === 'trends' && <Trends entries={entries} />}
         {tab === 'tips' && <Tips child={child} onFamily={() => go('family')} />}
-        {tab === 'family' && <Account uid={uid} email={session.user.email} child={child} profiles={profiles} onChange={loadBasics} />}
+        {tab === 'family' && <Account uid={uid} email={session.user.email} child={child} profiles={profiles} onChange={loadBasics} season={season} />}
       </main>
 
       <nav className="nav" aria-label="Main">

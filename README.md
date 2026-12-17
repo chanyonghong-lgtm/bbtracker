@@ -14,6 +14,7 @@ Each family member signs in with their own account. Every entry shows who logged
 - **Trends**: last 7 days of sleep hours, meals, milk (ml) and poos.
 - **Tips**: age-based development and parenting tips, milestones to look for, a birthday countdown and a tip of the day on the Today screen. Uses the birth date under Family. Sources: CDC, WHO, MOH Singapore, HealthHub.
 - **Family**: English / 中文 and Normal / Large text (per phone), names, child details, password.
+- **Festive theme**: falling snowflakes, a snowman and a holiday greeting from 17 Dec to 7 Jan, switching off by itself afterwards. Each phone can turn it off under Family. Dates are in `lib/season.js`.
 - Every entry shows who logged or edited it; other phones update live.
 
 ## Setup (about 15 minutes)

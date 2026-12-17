@@ -5,10 +5,11 @@ import { DIAPER_LABEL, MILK_GUIDE_ML, foodName, isMilkOnly, milkMl } from '@/lib
 import { bandFor, tipOfDay } from '@/lib/tips';
 import Timeline, { DaySummary, DIAPER_ICON } from './Timeline';
 import { Bottle, Bulb, Chevron, Diaper, Moon, Plus, Spoon, Sun } from './Icons';
+import { FestiveBanner } from './Festive';
 
 const latest = (entries, fn) => { for (let i = entries.length - 1; i >= 0; i--) if (fn(entries[i])) return entries[i]; return null; };
 
-export default function Home({ entries, profiles, child, quick, onOpen, onTips }) {
+export default function Home({ entries, profiles, child, quick, onOpen, onTips, festive }) {
   const { t, lang } = useSettings();
   const now = new Date();
   const sleeping = latest(entries, (e) => e.type === 'sleep' && !e.end_at);
@@ -25,6 +26,7 @@ export default function Home({ entries, profiles, child, quick, onOpen, onTips }
   return (
     <>
       <section className="tiles" aria-label={t('today')}>
+        {festive && <FestiveBanner />}
         {/* Sleep */}
         <div className={`tile ${sleeping ? 'is-asleep' : ''}`} style={{ '--c': 'var(--sleep)' }}>
           <div className="tile-top">

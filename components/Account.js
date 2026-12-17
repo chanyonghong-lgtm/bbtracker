@@ -13,8 +13,8 @@ export function LangSwitch() {
   );
 }
 
-export default function Account({ uid, email, child, profiles, onChange }) {
-  const { t, size, setSize } = useSettings();
+export default function Account({ uid, email, child, profiles, onChange, season }) {
+  const { t, size, setSize, festiveOn, setFestiveOn } = useSettings();
   const [name, setName] = useState(profiles[uid] || '');
   const [kid, setKid] = useState(child.name);
   const [dob, setDob] = useState(child.birthdate || '');
@@ -51,6 +51,16 @@ export default function Account({ uid, email, child, profiles, onChange }) {
           <button type="button" aria-pressed={size === 'normal'} onClick={() => setSize('normal')}>{t('normal')}</button>
           <button type="button" aria-pressed={size === 'large'} onClick={() => setSize('large')} style={{ fontSize: '1.2em' }}>{t('large')}</button>
         </div>
+        {season && (
+          <>
+            <h3>{t('festive')}</h3>
+            <div className="seg" role="group" aria-label={t('festive')}>
+              <button type="button" aria-pressed={festiveOn} onClick={() => setFestiveOn(true)}>{t('on')}</button>
+              <button type="button" aria-pressed={!festiveOn} onClick={() => setFestiveOn(false)}>{t('off')}</button>
+            </div>
+            <p className="muted small">{t('festiveNote')}</p>
+          </>
+        )}
         <p className="muted small">{t('thisDevice')}</p>
       </section>
 

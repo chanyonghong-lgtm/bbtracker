@@ -280,3 +280,27 @@ textarea.field { resize: vertical; }
 .pw { position: relative; }
 .pw .field { padding-right: 4.5rem; }
 .pw-toggle { position: absolute; right: 0.35rem; top: 50%; transform: translateY(-50%); border: 0; background: var(--bg); border-radius: 8px; padding: 0.4rem 0.7rem; font-weight: 600; font-size: 0.9rem; }
+
+/* Festive season (17 Dec to 7 Jan, see lib/season.js) */
+:root { --festive-red: #c2413a; --festive-green: #3f7a5a; }
+.app.festive { position: relative; }
+.snowfall { position: fixed; inset: 0; pointer-events: none; z-index: 5; overflow: hidden; }
+.flake { position: absolute; top: -24px; color: #a9c9de; animation-name: snow; animation-timing-function: linear; animation-iteration-count: infinite; will-change: transform; }
+@keyframes snow {
+  0% { transform: translate3d(0, -5vh, 0) rotate(0deg); }
+  50% { transform: translate3d(var(--drift), 50vh, 0) rotate(120deg); }
+  100% { transform: translate3d(0, 105vh, 0) rotate(240deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flake { animation: none !important; top: auto; }
+  .flake:nth-child(odd) { top: 12vh; } .flake:nth-child(3n) { top: 46vh; } .flake:nth-child(4n) { top: 78vh; }
+}
+.header-snowman { margin-left: auto; flex: none; animation: sway 4s ease-in-out infinite; transform-origin: 50% 100%; }
+@keyframes sway { 50% { transform: rotate(-4deg); } }
+.app.festive .tile::before { background: repeating-linear-gradient(90deg, var(--c) 0 18px, #fff 18px 22px); }
+.app.festive .nav button.on svg { background: #f6d6d3; }
+.festive-banner { display: flex; align-items: center; gap: 0.8rem; padding: 0.7rem 0.9rem; border-radius: var(--r); background: linear-gradient(135deg, #eaf3f8, #fff); border: 1px solid #cfe1ec; position: relative; overflow: hidden; }
+.festive-banner::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: repeating-linear-gradient(90deg, var(--festive-red) 0 14px, #fff 14px 20px, var(--festive-green) 20px 34px, #fff 34px 40px); }
+.festive-title { font-family: var(--serif); font-size: 1.4rem; line-height: 1.1; color: var(--festive-red); }
+.festive-sub { color: var(--ink-soft); font-size: 0.9rem; }
+.festive-flakes { margin-left: auto; display: flex; gap: 0.3rem; color: #8fb6cf; align-self: flex-start; }

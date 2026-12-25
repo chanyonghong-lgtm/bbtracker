@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSettings } from '@/lib/i18n';
+import { fileToAvatar } from '@/lib/photo';
 
 export function LangSwitch() {
   const { lang, setLang } = useSettings();
@@ -29,6 +30,21 @@ export default function Account({ uid, email, child, profiles, onChange, season 
     const { error } = await supabase.from('profiles').update({ display_name: name.trim() }).eq('id', uid);
     done(error, 'name'); onChange();
   }
+  async function savePhoto(photo) {
+    const { error } = await supabase.from('children').update({ photo }).eq('id', child.id);
+    // A missing "photo" column means the one-time Supabase step hasn't been run yet
+    if (error) return setMsg({ err: /photo/i.test(error.message) ? t('photoSetup') : error.message, where: 'photo' });
+    setMsg({ ok: t('saved'), where: 'photo' });
+    onChange();
+  }
+  async function pickPhoto(e) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    try { await savePhoto(await fileToAvatar(file)); }
+    catch { setMsg({ err: t('photoBad'), where: 'photo' }); }
+  }
+
   async function saveChild(e) {
     e.preventDefault();
     const { error } = await supabase.from('children').update({ name: kid.trim(), birthdate: dob || null }).eq('id', child.id);
@@ -70,6 +86,20 @@ export default function Account({ uid, email, child, profiles, onChange, season 
         <button className="btn block">{t('save')}</button>
         <Msg where="name" />
       </form>
+
+      <section className="panel">
+        <h3>{t('photo')}</h3>
+        <div className="photo-row">
+          <div className="avatar big" aria-hidden="true">{child.photo ? <img src={child.photo} alt="" /> : child.name.slice(0, 1)}</div>
+          <div className="photo-actions">
+            <label className="btn" htmlFor="photo-input">{child.photo ? t('changePhoto') : t('addPhoto')}</label>
+            <input id="photo-input" type="file" accept="image/*" hidden onChange={pickPhoto} />
+            {child.photo && <button type="button" className="linkbtn small" onClick={() => savePhoto(null)}>{t('removePhoto')}</button>}
+          </div>
+        </div>
+        <p className="muted small">{t('photoNote')}</p>
+        <Msg where="photo" />
+      </section>
 
       <form className="panel" onSubmit={saveChild}>
         <label className="field-label" htmlFor="kid">{t('child')}</label>

@@ -183,7 +183,7 @@ export default function Main({ session }) {
     <div className={festive ? 'app festive' : 'app'}>
       {festive && <Snowfall />}
       <header className="header">
-        <div className="avatar" aria-hidden="true">{child.name.slice(0, 1)}</div>
+        <div className="avatar" aria-hidden="true">{child.photo ? <img src={child.photo} alt="" /> : child.name.slice(0, 1)}</div>
         <div className="header-text">
           <h1>{child.name}</h1>
           <div className="muted">{[ageText(child.birthdate, t), fmtDate(tab === 'history' ? day : new Date(), lang)].filter(Boolean).join(' · ')}</div>

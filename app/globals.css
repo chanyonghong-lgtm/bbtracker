@@ -45,7 +45,7 @@ svg { flex: none; }
 
 /* Header */
 .header { display: flex; align-items: center; gap: 0.9rem; padding: calc(1rem + env(safe-area-inset-top)) 1.1rem 0.6rem; }
-.avatar { width: 3.4rem; height: 3.4rem; border-radius: 50%; background: var(--sleep); border: 2px solid var(--card); box-shadow: 0 0 0 1.5px var(--line); display: grid; place-items: center; font-family: var(--serif); font-size: 1.7rem; flex: none; }
+.avatar { overflow: hidden; width: 3.4rem; height: 3.4rem; border-radius: 50%; background: var(--sleep); border: 2px solid var(--card); box-shadow: 0 0 0 1.5px var(--line); display: grid; place-items: center; font-family: var(--serif); font-size: 1.7rem; flex: none; }
 .header-text { min-width: 0; }
 .header h1 { font-size: 2.1rem; line-height: 1.05; }
 
@@ -304,3 +304,10 @@ textarea.field { resize: vertical; }
 .festive-title { font-family: var(--serif); font-size: 1.4rem; line-height: 1.1; color: var(--festive-red); }
 .festive-sub { color: var(--ink-soft); font-size: 0.9rem; }
 .festive-flakes { margin-left: auto; display: flex; gap: 0.3rem; color: #8fb6cf; align-self: flex-start; }
+
+/* Profile photo */
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar.big { width: 5rem; height: 5rem; font-size: 2.4rem; }
+.photo-row { display: flex; align-items: center; gap: 1rem; }
+.photo-actions { display: grid; gap: 0.2rem; justify-items: start; }
+.photo-actions .linkbtn { margin: 0; padding-left: 0; }

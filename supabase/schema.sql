@@ -10,6 +10,7 @@ create table public.children (
   id uuid primary key default gen_random_uuid(),
   name text not null,
   birthdate date,
+  photo text, -- small square JPEG as a data URL
   created_at timestamptz not null default now()
 );
 
@@ -61,3 +62,6 @@ alter publication supabase_realtime add table public.entries;
 insert into public.profiles (id, display_name)
 select id, split_part(email, '@', 1) from auth.users
 on conflict (id) do nothing;
+
+-- Profile photo (safe to run on an existing setup)
+alter table public.children add column if not exists photo text;

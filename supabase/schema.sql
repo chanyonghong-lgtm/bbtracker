@@ -17,7 +17,7 @@ create table public.children (
 create table public.entries (
   id uuid primary key default gen_random_uuid(),
   child_id uuid not null references public.children on delete cascade,
-  type text not null check (type in ('sleep', 'solids', 'diaper')),
+  type text not null check (type in ('sleep', 'solids', 'diaper', 'health')),
   start_at timestamptz not null,
   end_at timestamptz,
   data jsonb not null default '{}'::jsonb,
@@ -65,3 +65,6 @@ on conflict (id) do nothing;
 
 -- Profile photo (safe to run on an existing setup)
 alter table public.children add column if not exists photo text;
+
+-- Health entries: temperature and symptoms (safe to run on an existing setup)
+alter table public.entries drop constraint if exists entries_type_check, add constraint entries_type_check check (type in ('sleep', 'solids', 'diaper', 'health'));

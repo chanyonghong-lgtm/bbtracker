@@ -6,13 +6,14 @@ import {
   AMOUNTS, COLOURS, CONSISTENCY, DEFAULT_FOODS, DIAPER_KINDS, DIAPER_LABEL, FOOD_CATS, MEALS, MILK_KINDS, MILK_PRESETS, WARN_COLOURS,
   foodIcon, foodId, foodName, guessMeal, isPoo,
 } from '@/lib/constants';
+import { METHODS, SYMPTOMS, TEMP_MAX, TEMP_MIN, TEMP_PRESETS, parseTemp, round1, tempLevel, validTemp } from '@/lib/health';
 import { DIAPER_ICON } from './Timeline';
 import { Check, Close, Minus, Plus, Spoon } from './Icons';
 
-const TONE = { sleep: 'var(--sleep)', solids: 'var(--solids)', milk: 'var(--milk)', diaper: 'var(--diaper)' };
-const TITLE = { sleep: 'sleep', solids: 'food', milk: 'milk', diaper: 'diaper' };
+const TONE = { sleep: 'var(--sleep)', solids: 'var(--solids)', milk: 'var(--milk)', diaper: 'var(--diaper)', health: 'var(--health)' };
+const TITLE = { sleep: 'sleep', solids: 'food', milk: 'milk', diaper: 'diaper', health: 'health' };
 
-export default function EntrySheet({ type, entry, foodOptions, lastMilk, onClose, onSave, onDelete }) {
+export default function EntrySheet({ type, entry, foodOptions, lastMilk, lastTemp, onClose, onSave, onDelete }) {
   const { t } = useSettings();
   const isEdit = !!entry?.id;
   const milkDefault = { kind: lastMilk?.kind || 'packet', ml: lastMilk?.ml || 200 };
@@ -24,6 +25,7 @@ export default function EntrySheet({ type, entry, foodOptions, lastMilk, onClose
     ...(type === 'solids' ? { meal: guessMeal(), foods: [] } : {}),
     ...(type === 'milk' ? { meal: 'milk', milk: milkDefault } : {}),
     ...(type === 'diaper' ? { kind: 'wet' } : {}),
+    ...(type === 'health' ? { temp: '', method: lastTemp?.method || 'ear', symptoms: [] } : {}),
     ...(entry?.data || {}),
   }));
   const [notes, setNotes] = useState(entry?.notes || '');
@@ -35,6 +37,9 @@ export default function EntrySheet({ type, entry, foodOptions, lastMilk, onClose
   // Merge milk changes into the latest state so quick taps never overwrite each other
   const patchMilk = (p) => setData((d) => ({ ...d, milk: { ...(d.milk || milkDefault), ...p } }));
   const hasMilk = !!data.milk;
+
+  // Clear an old error as soon as something is corrected
+  useEffect(() => { setErr(''); }, [data, notes, start, end]);
 
   // Lock page scroll behind the sheet; close with Escape
   useEffect(() => {
@@ -52,7 +57,13 @@ export default function EntrySheet({ type, entry, foodOptions, lastMilk, onClose
     if (type === 'sleep' && end && end <= start) return setErr(t('errAfter'));
     if (type === 'milk' && ml <= 0) return setErr(t('errMilk'));
     if (type === 'solids' && !data.foods?.length && ml <= 0) return setErr(t('errFood'));
+    const temp = type === 'health' ? parseTemp(data.temp) : null;
+    if (type === 'health') {
+      if (temp !== null && !validTemp(temp)) return setErr(t('errTemp'));
+      if (temp === null && !data.symptoms?.length && !notes.trim()) return setErr(t('errHealth'));
+    }
     const clean = { ...data };
+    if (type === 'health') { if (temp === null) { delete clean.temp; delete clean.method; } else clean.temp = temp; }
     Object.keys(clean).forEach((k) => clean[k] === undefined && delete clean[k]);
     if (clean.milk) { if (ml > 0) clean.milk = { kind: clean.milk.kind || 'packet', ml }; else delete clean.milk; }
     if (type === 'diaper' && !isPoo(clean.kind)) { delete clean.consistency; delete clean.colour; }
@@ -106,6 +117,8 @@ export default function EntrySheet({ type, entry, foodOptions, lastMilk, onClose
               </div>
             </div>
           )}
+
+          {type === 'health' && <HealthPicker data={data} setData={setData} lastTemp={lastTemp} />}
 
           <WhenPicker id="start" label={type === 'sleep' ? t('fellAsleep') : t('when')} value={start} onChange={setStart} edit={isEdit} initial={pastSleep ? '60' : 'now'} />
           {type === 'sleep' && <WhenPicker id="end" label={t('wokeUp')} value={end} onChange={setEnd} edit={isEdit} allowNone />}
@@ -165,7 +178,7 @@ export default function EntrySheet({ type, entry, foodOptions, lastMilk, onClose
 
           <div className="sec">
             <label className="sec-label" htmlFor="notes">{t('notes')} <span className="muted small">({t('optional')})</span></label>
-            <textarea id="notes" className="field" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
+            <textarea id="notes" className="field" rows={type === 'health' ? 3 : 2} placeholder={type === 'health' ? t('healthNotesPh') : undefined} value={notes} onChange={(e) => setNotes(e.target.value)} />
           </div>
 
           {isEdit && (
@@ -188,6 +201,69 @@ export default function EntrySheet({ type, entry, foodOptions, lastMilk, onClose
         </div>
       </div>
     </div>
+  );
+}
+
+function HealthPicker({ data, setData, lastTemp }) {
+  const { t } = useSettings();
+  const set = (k, v) => setData((d) => ({ ...d, [k]: v }));
+  // Blank until someone enters a reading, so a temperature nobody took is never saved
+  const step = (by) => setData((d) => {
+    const now = parseTemp(d.temp);
+    const next = validTemp(now) ? round1(now + by) : lastTemp?.temp || 37;
+    return { ...d, temp: Math.min(TEMP_MAX, Math.max(TEMP_MIN, next)).toFixed(1) };
+  });
+  const toggleSymptom = (id) => setData((d) => {
+    const list = d.symptoms || [];
+    return { ...d, symptoms: list.includes(id) ? list.filter((x) => x !== id) : [...list, id] };
+  });
+  const temp = parseTemp(data.temp);
+  const level = tempLevel(temp, data.method);
+  return (
+    <>
+      <div className="sec">
+        <div className="sec-label row-between">
+          <label htmlFor="temp">{t('temperature')} <span className="muted small">({t('optional')})</span></label>
+          {level && <span className={`lvl lvl-${level}`} role="status">{t(`lvl_${level}`)}</span>}
+        </div>
+        <div className="stepper">
+          <button className="step-btn" aria-label={t('less')} onClick={() => step(-0.1)}><Minus size={26} /></button>
+          <div className="step-val">
+            <input id="temp" className="temp-input" type="text" inputMode="decimal" autoComplete="off" maxLength={5} placeholder="--.-" value={data.temp ?? ''} onChange={(e) => set('temp', e.target.value)} onFocus={(e) => e.target.select()} onBlur={() => validTemp(temp) && set('temp', temp.toFixed(1))} />
+            <span>°C</span>
+          </div>
+          <button className="step-btn" aria-label={t('more')} onClick={() => step(0.1)}><Plus size={26} /></button>
+        </div>
+        <div className="choice-row presets">
+          {TEMP_PRESETS.map((p) => (
+            <button key={p} className="choice" aria-pressed={temp === p} onClick={() => set('temp', p.toFixed(1))}>{p.toFixed(1)}</button>
+          ))}
+        </div>
+        {temp !== null && <button className="linkbtn small" onClick={() => set('temp', '')}>{t('clear')}</button>}
+        <div className="method-label">{t('whereMeasured')}</div>
+        <div className="meal-row">
+          {METHODS.map((m) => (
+            <button key={m} className="choice" aria-pressed={data.method === m} onClick={() => set('method', m)}>{t(`m_${m}`)}</button>
+          ))}
+        </div>
+        {level === 'high' && <div className="hint">{t('highHint')}</div>}
+      </div>
+      <div className="sec">
+        <div className="sec-label">{t('tapSymptoms')}</div>
+        <div className="food-grid">
+          {SYMPTOMS.map((s) => {
+            const on = (data.symptoms || []).includes(s.id);
+            return (
+              <button key={s.id} className="food-tile" aria-pressed={on} onClick={() => toggleSymptom(s.id)}>
+                {on && <span className="tick"><Check size={16} /></span>}
+                <span className="fi">{s.icon}</span>
+                <span className="fn">{t(`s_${s.id}`)}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </>
   );
 }
 

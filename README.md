@@ -15,6 +15,7 @@ Each family member signs in with their own account. Every entry shows who logged
 - **Tips**: age-based development and parenting tips, milestones to look for, a birthday countdown and a tip of the day on the Today screen. Uses the birth date under Family. Sources: CDC, WHO, MOH Singapore, HealthHub.
 - **Family**: English / 中文 and Normal / Large text (per phone), names, child details, password.
 - **Festive theme**: falling snowflakes, a snowman and a holiday greeting from 17 Dec to 7 Jan, switching off by itself afterwards. Each phone can turn it off under Family. Dates are in `lib/season.js`.
+- **Health**: "Unwell?" on the Today screen. Temperature with a fever label (levels depend on ear, forehead, armpit or mouth), symptoms and notes in one form. The latest entry stays on Today for 2 days. Levels are in `lib/health.js`. It is a record, not medical advice.
 - **Profile photo**: Family → Add photo. Cropped to a square and stored in Supabase (not in this repository), so only signed-in family can see it.
 - Every entry shows who logged or edited it; other phones update live.
 
@@ -47,6 +48,7 @@ npm run dev
 ```
 
 ## Notes
+- Health on an existing setup: run this once in Supabase → SQL Editor: `alter table public.entries drop constraint if exists entries_type_check, add constraint entries_type_check check (type in ('sleep', 'solids', 'diaper', 'health'));`
 - Profile photos on an existing setup: run this once in Supabase → SQL Editor: `alter table public.children add column if not exists photo text;`
 - Updating an existing setup: milk and tips need no database change. Upload the changed files to GitHub and Vercel redeploys automatically.
 - Times use each phone's local time zone.

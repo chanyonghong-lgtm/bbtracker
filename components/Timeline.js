@@ -2,7 +2,8 @@
 import { useSettings } from '@/lib/i18n';
 import { fmtDur, fmtTime, sameDay } from '@/lib/time';
 import { COLOURS, DIAPER_LABEL, foodIcon, foodName, isMilkOnly, isPoo, isWet, milkMl, sheetTypeOf } from '@/lib/constants';
-import { Bottle, Both, Chevron, Diaper, Drop, Dry, Moon, Poo, Spoon } from './Icons';
+import { Bottle, Both, Chevron, Diaper, Drop, Dry, Moon, Poo, Spoon, Thermometer } from './Icons';
+import { symptomIcon, tempLevel } from '@/lib/health';
 
 export const DIAPER_ICON = { wet: Drop, dirty: Poo, mixed: Both, dry: Dry };
 
@@ -104,6 +105,20 @@ function Row({ e, profiles, onClick }) {
           {milkMl(e) > 0 && <MilkLine milk={d.milk} />}
         </div>
         {d.amount && <div className="tl-sub">{t('ate', { v: t(d.amount) })}</div>}
+      </>
+    );
+  } else if (e.type === 'health') {
+    Icon = Thermometer; tone = 'var(--health)';
+    const level = tempLevel(d.temp, d.method);
+    title = d.temp ? <>{d.temp.toFixed(1)} °C <span className={`lvl lvl-${level}`}>{t(`lvl_${level}`)}</span></> : t('health');
+    body = (
+      <>
+        {d.temp && d.method && <div className="tl-sub">{t(`m_${d.method}`)}</div>}
+        {d.symptoms?.length > 0 && (
+          <div className="tl-foods">
+            {d.symptoms.map((s) => <span className="tl-food" key={s}>{symptomIcon(s)} {t(`s_${s}`)}</span>)}
+          </div>
+        )}
       </>
     );
   } else {

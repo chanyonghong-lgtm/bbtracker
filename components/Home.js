@@ -4,7 +4,8 @@ import { ago, ageMonths, fmtDur, fmtTime, sameDay } from '@/lib/time';
 import { DIAPER_LABEL, MILK_GUIDE_ML, foodName, isMilkOnly, milkMl } from '@/lib/constants';
 import { bandFor, tipOfDay } from '@/lib/tips';
 import Timeline, { DaySummary, DIAPER_ICON } from './Timeline';
-import { Bottle, Bulb, Chevron, Diaper, Moon, Plus, Spoon, Sun } from './Icons';
+import { Bottle, Bulb, Chevron, Diaper, Moon, Plus, Spoon, Sun, Thermometer } from './Icons';
+import { tempLevel } from '@/lib/health';
 import { FestiveBanner } from './Festive';
 
 const latest = (entries, fn) => { for (let i = entries.length - 1; i >= 0; i--) if (fn(entries[i])) return entries[i]; return null; };
@@ -18,6 +19,10 @@ export default function Home({ entries, profiles, child, quick, onOpen, onTips, 
   const lastMilkEntry = latest(entries, (e) => milkMl(e) > 0);
   const lastDiaper = latest(entries, (e) => e.type === 'diaper');
   const milkToday = entries.filter((e) => sameDay(e.start_at, now)).reduce((s, e) => s + milkMl(e), 0);
+  // Show the latest health entry for 2 days, then go back to the plain "Unwell?" button
+  const lastHealth = latest(entries, (e) => e.type === 'health' && now - new Date(e.start_at) < 2 * 86400000);
+  const h = lastHealth?.data || {};
+  const level = tempLevel(h.temp, h.method);
   const pct = Math.min(100, (milkToday / MILK_GUIDE_ML) * 100);
 
   const { band, missing } = bandFor(ageMonths(child.birthdate));
@@ -94,6 +99,20 @@ export default function Home({ entries, profiles, child, quick, onOpen, onTips, 
             })}
           </div>
         </div>
+
+        {/* Health */}
+        <button className={`health-card ${level ? `lvl-${level}` : ''}`} onClick={() => onOpen({ type: 'health' })}>
+          <span className="health-icon"><Thermometer size={28} /></span>
+          <span className="health-info">
+            <span className="health-title">
+              {!lastHealth ? t('unwell') : h.temp ? `${h.temp.toFixed(1)} °C · ${t(`lvl_${level}`)}` : t('health')}
+            </span>
+            <span className="health-sub">
+              {!lastHealth ? t('unwellSub') : [ago(lastHealth.start_at, t, lang), ...(h.symptoms || []).map((s) => t(`s_${s}`))].join(' · ')}
+            </span>
+          </span>
+          <span className="health-go"><Plus size={20} /> {t('logHealth')}</span>
+        </button>
 
         {/* Tip of the day */}
         {!missing && (

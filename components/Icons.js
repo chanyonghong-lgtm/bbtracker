@@ -50,6 +50,9 @@ export const Bulb = (p) => (
 export const People = (p) => (
   <S {...p}><circle cx="12" cy="11" r="4" /><circle cx="22" cy="13" r="3" /><path d="M4 26c0-5 4-8 8-8s8 3 8 8M19 20c4-1 9 1 9 6" /></S>
 );
+export const Thermometer = (p) => (
+  <S {...p}><path d="M13 18V7a3 3 0 0 1 6 0v11a6 6 0 1 1-6 0z" /><path d="M16 12v10" /><circle cx="16" cy="23" r="1.6" fill="currentColor" /><path d="M23 8h3M23 13h3" /></S>
+);
 export const Close = (p) => (<S {...p}><path d="M8 8l16 16M24 8L8 24" /></S>);
 export const Check = (p) => (<S {...p}><path d="M7 17l6 6L25 9" /></S>);
 export const Chevron = ({ dir = 'right', ...p }) => (

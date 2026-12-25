@@ -311,3 +311,22 @@ textarea.field { resize: vertical; }
 .photo-row { display: flex; align-items: center; gap: 1rem; }
 .photo-actions { display: grid; gap: 0.2rem; justify-items: start; }
 .photo-actions .linkbtn { margin: 0; padding-left: 0; }
+
+/* Health */
+:root { --health: #f8dcd6; --health-strong: #c25a4a; }
+.health-card { display: flex; align-items: center; gap: 0.8rem; width: 100%; text-align: left; padding: 0.8rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
+.health-card.lvl-fever { background: #fdf0d2; border-color: #e5bd62; }
+.health-card.lvl-high { background: #fbe3df; border-color: var(--health-strong); }
+.health-icon { width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--health); display: grid; place-items: center; flex: none; }
+.health-info { flex: 1; min-width: 0; display: grid; }
+.health-title { font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
+.health-sub { color: var(--ink-soft); font-size: 0.92rem; }
+.health-go { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0 0.8rem; border: 1.5px solid var(--ink); border-radius: 12px; font-weight: 700; background: var(--card); white-space: nowrap; }
+.lvl { display: inline-block; font-family: var(--sans); font-size: 0.85rem; font-weight: 700; padding: 0.15rem 0.6rem; border-radius: 999px; white-space: nowrap; vertical-align: middle; }
+.lvl.lvl-normal { background: #e0f0e4; color: #256340; }
+.lvl.lvl-fever { background: #fbe1a4; color: #6b4a00; }
+.lvl.lvl-high { background: var(--danger); color: #fff; }
+.step-val .temp-input { width: 4ch; flex: none; }
+.step-val .temp-input::placeholder { color: #a9b2c3; font-weight: 400; }
+.method-label { font-weight: 700; margin: 0.9rem 0 0.4rem; }
+.meal-row .choice { min-width: 0; font-size: 0.95rem; }

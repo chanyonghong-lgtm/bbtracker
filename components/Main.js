@@ -26,7 +26,7 @@ export default function Main({ session }) {
   const [profiles, setProfiles] = useState({});
   const [entries, setEntries] = useState([]);
   const [day, setDay] = useState(startOfDay(new Date()));
-  const [sheet, setSheet] = useState(null); // { type: 'sleep'|'solids'|'milk'|'diaper', entry? }
+  const [sheet, setSheet] = useState(null); // { type: 'sleep'|'solids'|'milk'|'diaper'|'health', entry? }
   const [toast, setToast] = useState(null);
   const toastTimer = useRef();
   const lastTap = useRef(0);
@@ -98,7 +98,12 @@ export default function Main({ session }) {
     const { error } = isNew
       ? await supabase.from('entries').insert(row)
       : await supabase.from('entries').update(row).eq('id', row.id);
-    if (error) { showToast(t('errSave')); loadEntries(); return null; }
+    if (error) {
+      // The database refuses 'health' entries until the one-time Supabase step has been run
+      showToast(t(row.type === 'health' && /entries_type_check/.test(error.message) ? 'healthSetup' : 'errSave'));
+      loadEntries();
+      return null;
+    }
     return row;
   }, [child, uid, loadEntries, showToast, t]);
 
@@ -144,6 +149,7 @@ export default function Main({ session }) {
     if (!row) return;
     setSheet(null);
     if (isMilkOnly(row) && !entry.created_at) showToast(t('milkLogged', { ml: milkMl(row) }), [undoNew(row)]);
+    else if (row.type === 'health' && !entry.created_at) showToast(t('logged', { what: t('health'), time: fmtTime(row.start_at, lang) }), [undoNew(row)]);
     else showToast(t('saved'));
   }
 
@@ -162,6 +168,12 @@ export default function Main({ session }) {
   // Most recent milk, used to pre-fill the next one (same type and amount)
   const lastMilk = useMemo(() => {
     for (let i = entries.length - 1; i >= 0; i--) if (milkMl(entries[i])) return entries[i].data.milk;
+    return null;
+  }, [entries]);
+
+  // Most recent temperature: the next one starts from this value and place
+  const lastTemp = useMemo(() => {
+    for (let i = entries.length - 1; i >= 0; i--) if (entries[i].type === 'health' && entries[i].data?.temp) return entries[i].data;
     return null;
   }, [entries]);
 
@@ -225,6 +237,7 @@ export default function Main({ session }) {
           entry={sheet.entry}
           foodOptions={foodOptions}
           lastMilk={lastMilk}
+          lastTemp={lastTemp}
           onClose={() => setSheet(null)}
           onSave={saveFromSheet}
           onDelete={remove}

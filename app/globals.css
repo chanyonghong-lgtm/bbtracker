@@ -315,8 +315,10 @@ textarea.field { resize: vertical; }
 /* Health */
 :root { --health: #f8dcd6; --health-strong: #c25a4a; }
 .health-card { display: flex; align-items: center; gap: 0.8rem; width: 100%; text-align: left; padding: 0.8rem 1rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--r); }
-.health-card.lvl-fever { background: #fdf0d2; border-color: #e5bd62; }
+.health-card.lvl-mild { background: #fdf8dc; border-color: #e3cf6a; }
+.health-card.lvl-fever { background: #fdead2; border-color: #e59a4a; }
 .health-card.lvl-high { background: #fbe3df; border-color: var(--health-strong); }
+.health-card.lvl-veryhigh { background: #f3dbe3; border-color: #7a1f3d; border-width: 2px; }
 .health-icon { width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--health); display: grid; place-items: center; flex: none; }
 .health-info { flex: 1; min-width: 0; display: grid; }
 .health-title { font-weight: 700; font-size: 1.1rem; font-variant-numeric: tabular-nums; }
@@ -324,9 +326,18 @@ textarea.field { resize: vertical; }
 .health-go { display: inline-flex; align-items: center; gap: 0.25rem; min-height: 2.75rem; padding: 0 0.8rem; border: 1.5px solid var(--ink); border-radius: 12px; font-weight: 700; background: var(--card); white-space: nowrap; }
 .lvl { display: inline-block; font-family: var(--sans); font-size: 0.85rem; font-weight: 700; padding: 0.15rem 0.6rem; border-radius: 999px; white-space: nowrap; vertical-align: middle; }
 .lvl.lvl-normal { background: #e0f0e4; color: #256340; }
-.lvl.lvl-fever { background: #fbe1a4; color: #6b4a00; }
+.lvl.lvl-mild { background: #f8eb9c; color: #5c4c00; }
+.lvl.lvl-fever { background: #f8c078; color: #5a3000; }
 .lvl.lvl-high { background: var(--danger); color: #fff; }
+.lvl.lvl-veryhigh { background: #7a1f3d; color: #fff; }
+.levels { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.25rem; }
+.levels li { display: grid; align-content: start; text-align: center; border-top: 0.5rem solid var(--k); border-radius: 6px; padding: 0.3rem 0.05rem; font-size: 0.75rem; line-height: 1.25; color: var(--ink-soft); }
+.levels span { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 0.68rem; }
+.levels li.on { background: var(--bg); color: var(--ink); box-shadow: 0 0 0 2px var(--ink); }
+.levels .lvl-normal { --k: #7dbb90; } .levels .lvl-mild { --k: #ecd44f; } .levels .lvl-fever { --k: #ee9a3e; } .levels .lvl-high { --k: #b3403a; } .levels .lvl-veryhigh { --k: #7a1f3d; }
 .step-val .temp-input { width: 4ch; flex: none; }
 .step-val .temp-input::placeholder { color: #a9b2c3; font-weight: 400; }
 .method-label { font-weight: 700; margin: 0.9rem 0 0.4rem; }
 .meal-row .choice { min-width: 0; font-size: 0.95rem; }
+.meal-row.methods .choice { padding: 0.4rem 0; font-size: 0.9rem; }
+:root[data-size='large'] .meal-row.methods { grid-template-columns: 1fr 1fr; }

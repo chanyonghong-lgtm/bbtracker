@@ -6,7 +6,7 @@ import {
   AMOUNTS, COLOURS, CONSISTENCY, DEFAULT_FOODS, DIAPER_KINDS, DIAPER_LABEL, FOOD_CATS, MEALS, MILK_KINDS, MILK_PRESETS, WARN_COLOURS,
   foodIcon, foodId, foodName, guessMeal, isPoo,
 } from '@/lib/constants';
-import { METHODS, SYMPTOMS, TEMP_MAX, TEMP_MIN, TEMP_PRESETS, parseTemp, round1, tempLevel, validTemp } from '@/lib/health';
+import { LEVELS, METHODS, SYMPTOMS, TEMP_MAX, TEMP_MIN, TEMP_PRESETS, levelRange, parseTemp, round1, tempLevel, validTemp } from '@/lib/health';
 import { DIAPER_ICON } from './Timeline';
 import { Check, Close, Minus, Plus, Spoon } from './Icons';
 
@@ -241,12 +241,19 @@ function HealthPicker({ data, setData, lastTemp }) {
         </div>
         {temp !== null && <button className="linkbtn small" onClick={() => set('temp', '')}>{t('clear')}</button>}
         <div className="method-label">{t('whereMeasured')}</div>
-        <div className="meal-row">
+        <div className="meal-row methods">
           {METHODS.map((m) => (
             <button key={m} className="choice" aria-pressed={data.method === m} onClick={() => set('method', m)}>{t(`m_${m}`)}</button>
           ))}
         </div>
-        {level === 'high' && <div className="hint">{t('highHint')}</div>}
+        <ol className="levels" aria-label={t('feverLevels')}>
+          {LEVELS.map((l) => (
+            <li key={l} className={`lvl-${l} ${level === l ? 'on' : ''}`} aria-current={level === l ? 'true' : undefined}>
+              <b>{t(`lvs_${l}`)}</b><span>{levelRange(l, data.method)}</span>
+            </li>
+          ))}
+        </ol>
+        {(level === 'high' || level === 'veryhigh') && <div className="hint">{t('highHint')}{level === 'veryhigh' && <><br />{t('veryHighHint')}</>}</div>}
       </div>
       <div className="sec">
         <div className="sec-label">{t('tapSymptoms')}</div>

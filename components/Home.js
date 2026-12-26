@@ -31,7 +31,7 @@ export default function Home({ entries, profiles, child, quick, onOpen, onTips, 
   return (
     <>
       <section className="tiles" aria-label={t('today')}>
-        {festive && <FestiveBanner />}
+        {festive && <FestiveBanner season={festive} />}
         {/* Sleep */}
         <div className={`tile ${sleeping ? 'is-asleep' : ''}`} style={{ '--c': 'var(--sleep)' }}>
           <div className="tile-top">

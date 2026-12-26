@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSettings } from '@/lib/i18n';
+import { fmtDate } from '@/lib/time';
 import { fileToAvatar } from '@/lib/photo';
 
 export function LangSwitch() {
@@ -15,7 +16,7 @@ export function LangSwitch() {
 }
 
 export default function Account({ uid, email, child, profiles, onChange, season }) {
-  const { t, size, setSize, festiveOn, setFestiveOn } = useSettings();
+  const { t, lang, size, setSize, festiveOn, setFestiveOn } = useSettings();
   const [name, setName] = useState(profiles[uid] || '');
   const [kid, setKid] = useState(child.name);
   const [dob, setDob] = useState(child.birthdate || '');
@@ -74,7 +75,7 @@ export default function Account({ uid, email, child, profiles, onChange, season 
               <button type="button" aria-pressed={festiveOn} onClick={() => setFestiveOn(true)}>{t('on')}</button>
               <button type="button" aria-pressed={!festiveOn} onClick={() => setFestiveOn(false)}>{t('off')}</button>
             </div>
-            <p className="muted small">{t('festiveNote')}</p>
+            <p className="muted small">{season.id === 'cny' ? t('cnyNote', { d: fmtDate(season.lastDay, lang) }) : t('festiveNote')}</p>
           </>
         )}
         <p className="muted small">{t('thisDevice')}</p>

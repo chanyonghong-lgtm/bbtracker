@@ -341,3 +341,13 @@ textarea.field { resize: vertical; }
 .meal-row .choice { min-width: 0; font-size: 0.95rem; }
 .meal-row.methods .choice { padding: 0.4rem 0; font-size: 0.9rem; }
 :root[data-size='large'] .meal-row.methods { grid-template-columns: 1fr 1fr; }
+
+/* Chinese New Year theme (15 days from day 1, see lib/season.js) */
+:root { --cny-red: #c8102e; }
+.app.cny .header-snowman { display: flex; gap: 0.2rem; align-items: flex-start; transform-origin: 50% 0; margin-top: calc(-1rem - env(safe-area-inset-top)); }
+.app.cny .tile::before { background: repeating-linear-gradient(90deg, var(--cny-red) 0 18px, #f2c14b 18px 24px); }
+.app.cny .nav button.on svg { background: #f9d98a; }
+.festive-banner.cny { background: linear-gradient(135deg, #c8102e, #a30d25); border-color: #a30d25; }
+.festive-banner.cny::after { background: #f2c14b; }
+.festive-banner.cny .festive-title { color: #ffe08a; }
+.festive-banner.cny .festive-sub { color: #fff; }

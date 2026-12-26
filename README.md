@@ -15,6 +15,7 @@ Each family member signs in with their own account. Every entry shows who logged
 - **Tips**: age-based development and parenting tips, milestones to look for, a birthday countdown and a tip of the day on the Today screen. Uses the birth date under Family. Sources: CDC, WHO, MOH Singapore, HealthHub.
 - **Family**: English / 中文 and Normal / Large text (per phone), names, child details, password.
 - **Festive theme**: falling snowflakes, a snowman and a holiday greeting from 17 Dec to 7 Jan, switching off by itself afterwards. Each phone can turn it off under Family. Dates are in `lib/season.js`.
+- **Chinese New Year theme**: lanterns, plum blossoms, gold coins and mandarin oranges for 15 days from day 1 (6 to 20 Feb 2027), with dates listed to 2032. Add `?theme=cny` or `?theme=xmas` to the address to preview a theme.
 - **Health**: "Unwell?" on the Today screen. Temperature with five colour-coded levels: no fever, mild (up to 38.0), fever (up to 39.0), high (up to 39.9) and very high (40 and above); where mild starts depends on ear, forehead, armpit or mouth, symptoms and notes in one form. The latest entry stays on Today for 2 days. Levels are in `lib/health.js`. It is a record, not medical advice.
 - **Profile photo**: Family → Add photo. Cropped to a square and stored in Supabase (not in this repository), so only signed-in family can see it.
 - Every entry shows who logged or edited it; other phones update live.

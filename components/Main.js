@@ -11,8 +11,8 @@ import Tips from './Tips';
 import Account from './Account';
 import EntrySheet from './EntrySheet';
 import { Bulb, Calendar, Chart, People, Today } from './Icons';
-import { Snowfall, Snowman } from './Festive';
-import { inFestiveSeason } from '@/lib/season';
+import { Lantern, Snowfall, Snowman } from './Festive';
+import { seasonNow } from '@/lib/season';
 
 const byStart = (a, b) => (a.start_at < b.start_at ? -1 : a.start_at > b.start_at ? 1 : 0);
 const uuid = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(16).slice(2)}`);
@@ -188,19 +188,19 @@ export default function Main({ session }) {
     ['family', People, t('family')],
   ];
   const go = (id) => { setTab(id); window.scrollTo(0, 0); };
-  const season = inFestiveSeason();
-  const festive = season && festiveOn;
+  const season = seasonNow();
+  const festive = festiveOn ? season : null;
 
   return (
-    <div className={festive ? 'app festive' : 'app'}>
-      {festive && <Snowfall />}
+    <div className={festive ? `app festive ${festive.id}` : 'app'}>
+      {festive && <Snowfall theme={festive.id} />}
       <header className="header">
         <div className="avatar" aria-hidden="true">{child.photo ? <img src={child.photo} alt="" /> : child.name.slice(0, 1)}</div>
         <div className="header-text">
           <h1>{child.name}</h1>
           <div className="muted">{[ageText(child.birthdate, t), fmtDate(tab === 'history' ? day : new Date(), lang)].filter(Boolean).join(' · ')}</div>
         </div>
-        {festive && <div className="header-snowman"><Snowman size={44} /></div>}
+        {festive && <div className="header-snowman">{festive.id === 'cny' ? <><Lantern size={34} /><Lantern size={42} /></> : <Snowman size={44} />}</div>}
       </header>
 
       <main>

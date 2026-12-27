@@ -4,6 +4,7 @@ import { fmtDur, fmtTime, sameDay } from '@/lib/time';
 import { COLOURS, DIAPER_LABEL, foodIcon, foodName, isMilkOnly, isPoo, isWet, milkMl, sheetTypeOf } from '@/lib/constants';
 import { Bottle, Both, Chevron, Diaper, Drop, Dry, Moon, Poo, Spoon, Thermometer } from './Icons';
 import { symptomIcon, tempLevel } from '@/lib/health';
+import { matcher } from '@/lib/search';
 
 export const DIAPER_ICON = { wet: Drop, dirty: Poo, mixed: Both, dry: Dry };
 
@@ -74,7 +75,14 @@ function MilkLine({ milk }) {
   return <span className="tl-food milk">🥛 {t(`milk_${milk.kind || 'other'}`)} · {milk.ml} {t('ml')}</span>;
 }
 
-function Row({ e, profiles, onClick }) {
+// Highlights searched words inside a note
+function Marked({ text, mark }) {
+  if (!mark?.length) return text;
+  const re = new RegExp(`(${mark.map((w) => matcher(w).source).join('|')})`, 'gi');
+  return text.split(re).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part));
+}
+
+export function Row({ e, profiles, onClick, mark }) {
   const { t, lang } = useSettings();
   const d = e.data || {};
   let Icon, title, body, tone;
@@ -141,7 +149,7 @@ function Row({ e, profiles, onClick }) {
       <div className="tl-main">
         <div className="tl-title">{title}</div>
         {body}
-        {e.notes && <div className="tl-note">{e.notes}</div>}
+        {e.notes && <div className="tl-note"><Marked text={e.notes} mark={mark} /></div>}
         {by && <div className="tl-by">{t('by', { name: by })}{edited ? ` · ${t('editedBy', { name: edited })}` : ''}</div>}
       </div>
       <Chevron size={20} />

@@ -205,7 +205,7 @@ export default function Main({ session }) {
 
       <main>
         {tab === 'today' && <Home entries={entries} profiles={profiles} child={child} quick={quick} onOpen={setSheet} onTips={() => go('tips')} festive={festive} />}
-        {tab === 'history' && <History entries={entries} day={day} setDay={setDay} profiles={profiles} onOpen={setSheet} />}
+        {tab === 'history' && <History child={child} entries={entries} day={day} setDay={setDay} profiles={profiles} onOpen={setSheet} />}
         {tab === 'trends' && <Trends entries={entries} />}
         {tab === 'tips' && <Tips child={child} onFamily={() => go('family')} />}
         {tab === 'family' && <Account uid={uid} email={session.user.email} child={child} profiles={profiles} onChange={loadBasics} season={season} />}

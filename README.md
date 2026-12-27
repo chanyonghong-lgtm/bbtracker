@@ -11,6 +11,7 @@ Each family member signs in with their own account. Every entry shows who logged
 - **Milk**: "Milk" button on the Food tile. Packet milk, formula, fresh milk or other, with the amount in ml (−/+ buttons and 90 to 250 ml presets). It remembers the last type and amount. Milk can also be added to a meal. The Food tile shows today's total against a guide of about 500 ml a day.
 - **Poo details**: texture buttons and real colour swatches, with a gentle flag for red, black or white.
 - **History**: week strip with dots on days that have entries, daily totals and timeline. Tap any entry to edit; delete has a confirm step and Undo.
+- **Search**: top of the History tab. Looks through every entry ever logged: notes, symptoms, fever, foods and who logged it, in English and 中文. "See day" opens that day.
 - **Trends**: last 7 days of sleep hours, meals, milk (ml) and poos.
 - **Tips**: age-based development and parenting tips, milestones to look for, a birthday countdown and a tip of the day on the Today screen. Uses the birth date under Family. Sources: CDC, WHO, MOH Singapore, HealthHub.
 - **Family**: English / 中文 and Normal / Large text (per phone), names, child details, password.

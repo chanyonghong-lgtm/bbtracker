@@ -53,6 +53,7 @@ export const People = (p) => (
 export const Thermometer = (p) => (
   <S {...p}><path d="M13 18V7a3 3 0 0 1 6 0v11a6 6 0 1 1-6 0z" /><path d="M16 12v10" /><circle cx="16" cy="23" r="1.6" fill="currentColor" /><path d="M23 8h3M23 13h3" /></S>
 );
+export const Magnifier = (p) => (<S {...p}><circle cx="14" cy="14" r="8.5" /><path d="M20.5 20.5L28 28" /></S>);
 export const Close = (p) => (<S {...p}><path d="M8 8l16 16M24 8L8 24" /></S>);
 export const Check = (p) => (<S {...p}><path d="M7 17l6 6L25 9" /></S>);
 export const Chevron = ({ dir = 'right', ...p }) => (

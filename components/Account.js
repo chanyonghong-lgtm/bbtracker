@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSettings } from '@/lib/i18n';
 import { fmtDate } from '@/lib/time';
+import { errText } from '@/lib/errors';
 import { fileToAvatar } from '@/lib/photo';
 
 export function LangSwitch() {
@@ -23,18 +24,20 @@ export default function Account({ uid, email, child, profiles, onChange, season 
   const [pw, setPw] = useState('');
   const [msg, setMsg] = useState(null);
 
-  const done = (error, where) => setMsg(error ? { err: error.message, where } : { ok: t('saved'), where });
+  const done = (error, where) => setMsg(error ? { err: errText(error, t), where } : { ok: t('saved'), where });
   const Msg = ({ where }) => (msg?.where === where ? <div className={msg.err ? 'err' : 'ok'}>{msg.err || msg.ok}</div> : null);
 
   async function saveName(e) {
     e.preventDefault();
-    const { error } = await supabase.from('profiles').update({ display_name: name.trim() }).eq('id', uid);
+    const { data, error } = await supabase.from('profiles').update({ display_name: name.trim() }).eq('id', uid).select('id');
+    // No matching row means this login has no name record in the database yet
+    if (!error && !data?.length) return setMsg({ err: t('nameSetup'), where: 'name' });
     done(error, 'name'); onChange();
   }
   async function savePhoto(photo) {
     const { error } = await supabase.from('children').update({ photo }).eq('id', child.id);
     // A missing "photo" column means the one-time Supabase step hasn't been run yet
-    if (error) return setMsg({ err: /photo/i.test(error.message) ? t('photoSetup') : error.message, where: 'photo' });
+    if (error) return setMsg({ err: /photo/i.test(error.message) ? t('photoSetup') : errText(error, t), where: 'photo' });
     setMsg({ ok: t('saved'), where: 'photo' });
     onChange();
   }
@@ -55,7 +58,7 @@ export default function Account({ uid, email, child, profiles, onChange, season 
     e.preventDefault();
     if (pw.length < 8) return setMsg({ err: t('pwShort'), where: 'pw' });
     const { error } = await supabase.auth.updateUser({ password: pw });
-    done(error, 'pw'); setPw('');
+    done(error, 'pw'); if (!error) setPw('');
   }
 
   return (

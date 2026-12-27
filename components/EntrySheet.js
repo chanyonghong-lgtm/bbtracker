@@ -54,6 +54,8 @@ export default function EntrySheet({ type, entry, foodOptions, lastMilk, lastTem
     if (saving) return;
     const ml = Number(data.milk?.ml) || 0;
     if (!start) return setErr(t('errTime'));
+    const latest = Date.now() + 5 * 60000; // small allowance for phone clocks
+    if (start > latest || (type === 'sleep' && end > latest)) return setErr(t('errFuture'));
     if (type === 'sleep' && end && end <= start) return setErr(t('errAfter'));
     if (type === 'milk' && ml <= 0) return setErr(t('errMilk'));
     if (type === 'solids' && !data.foods?.length && ml <= 0) return setErr(t('errFood'));

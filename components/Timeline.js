@@ -19,11 +19,12 @@ export function dayTotals(entries, day) {
   const start = new Date(day); start.setHours(0, 0, 0, 0);
   const end = new Date(start); end.setDate(end.getDate() + 1);
   const inDay = entries.filter((e) => sameDay(e.start_at, day));
-  const sleepMs = entries.filter((e) => e.type === 'sleep').reduce((sum, e) => {
-    const s = Math.max(new Date(e.start_at), start);
-    const f = Math.min(e.end_at ? new Date(e.end_at) : new Date(), end);
-    return sum + Math.max(0, f - s);
-  }, 0);
+  // Overlapping sleeps (two people logging the same nap) count once
+  let sleepMs = 0, counted = +start;
+  entries.filter((e) => e.type === 'sleep')
+    .map((e) => [Math.max(new Date(e.start_at), start), Math.min(e.end_at ? new Date(e.end_at) : new Date(), end)])
+    .sort((a, b) => a[0] - b[0])
+    .forEach(([s, f]) => { sleepMs += Math.max(0, f - Math.max(s, counted)); counted = Math.max(counted, f); });
   const diapers = inDay.filter((e) => e.type === 'diaper');
   return {
     sleepMs,

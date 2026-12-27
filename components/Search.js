@@ -22,7 +22,7 @@ async function loadAll(childId) {
   }
 }
 
-export default function Search({ child, entries, profiles, onOpen, onDay, active, setActive }) {
+export default function Search({ child, ranges, entries, profiles, onOpen, onDay, active, setActive }) {
   const { t, lang } = useSettings();
   const [q, setQ] = useState('');
   const [filter, setFilter] = useState('all');
@@ -41,8 +41,8 @@ export default function Search({ child, entries, profiles, onOpen, onDay, active
   useEffect(() => { setLimit(40); }, [q, filter]);
 
   const { hits, partial } = useMemo(
-    () => (active ? search(mergeRecent(archive || [], entries), q, filter, profiles) : { hits: [], partial: false }),
-    [active, archive, entries, q, filter, profiles]
+    () => (active ? search(mergeRecent(archive || [], entries, ranges), q, filter, profiles) : { hits: [], partial: false }),
+    [active, archive, entries, ranges, q, filter, profiles]
   );
   const close = () => { setQ(''); setFilter('all'); setActive(false); input.current?.blur(); };
   const asked = q.trim() || filter !== 'all';

@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSettings } from '@/lib/i18n';
-import { addDays, ageText, fmtDate, fmtDur, fmtTime, startOfDay, startOfWeek } from '@/lib/time';
+import { addDays, ageText, fmtDate, fmtDur, fmtTime, sameDay, startOfDay, startOfWeek } from '@/lib/time';
 import { DEFAULT_FOODS, DIAPER_LABEL, foodId, isMilkOnly, milkMl } from '@/lib/constants';
 import Home from './Home';
 import History from './History';
@@ -30,6 +30,14 @@ export default function Main({ session }) {
   const [toast, setToast] = useState(null);
   const toastTimer = useRef();
   const lastTap = useRef(0);
+  const [ranges, setRanges] = useState(null); // time spans that `entries` fully covers; null until the first load
+  const [loadFailed, setLoadFailed] = useState(false);
+  const childId = child?.id;
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
+  const loadSeq = useRef(0);
+  const writes = useRef({ pending: 0, seq: 0, stale: false });
+  const todayRef = useRef(startOfDay(new Date()));
   const [, tick] = useState(0);
 
   // Ignore a second tap within 1.2s so a double tap never logs twice
@@ -47,40 +55,83 @@ export default function Main({ session }) {
   }, []);
 
   const loadBasics = useCallback(async () => {
-    const [{ data: kids }, { data: profs }] = await Promise.all([
+    const [kids, profs] = await Promise.all([
       supabase.from('children').select('*').order('created_at').limit(1),
       supabase.from('profiles').select('*'),
     ]);
-    setChild(kids?.[0] || null);
+    // On a failed load keep what is on screen. Never treat it as "no child yet".
+    if (kids.error) return setLoadFailed(true);
+    setLoadFailed(false);
+    setChild(kids.data[0] || null);
     setChildLoaded(true);
-    setProfiles(Object.fromEntries((profs || []).map((p) => [p.id, p.display_name])));
+    if (!profs.error) setProfiles(Object.fromEntries(profs.data.map((p) => [p.id, p.display_name])));
   }, []);
 
+  // Loads the last 30 days, plus the week being viewed if it is older than that.
+  // Two short spans, because Supabase returns at most 1000 rows per request.
   const loadEntries = useCallback(async () => {
-    if (!child) return;
-    const now = new Date();
-    const ws = startOfWeek(day);
-    const from = new Date(Math.min(addDays(ws, -1), addDays(startOfDay(now), -30)));
-    const to = new Date(Math.max(addDays(ws, 8), addDays(now, 1)));
-    const { data, error } = await supabase
-      .from('entries').select('*').eq('child_id', child.id)
-      .gte('start_at', from.toISOString()).lt('start_at', to.toISOString())
-      .order('start_at', { ascending: true }).limit(3000);
-    if (!error) setEntries(data);
-  }, [child, day]);
+    if (!childId) return;
+    const mine = ++loadSeq.current, seq = writes.current.seq;
+    const now = new Date(), ws = startOfWeek(day);
+    const spans = [[addDays(startOfDay(now), -30), addDays(now, 1)]];
+    if (addDays(ws, -1) < spans[0][0]) spans.push([addDays(ws, -1), addDays(ws, 8)]);
+    const res = await Promise.all(spans.map(([from, to]) =>
+      supabase.from('entries').select('*').eq('child_id', childId)
+        .gte('start_at', from.toISOString()).lt('start_at', to.toISOString())
+        .order('start_at', { ascending: false }).limit(1000)));
+    if (mine !== loadSeq.current) return; // a newer load has started
+    if (res.some((r) => r.error)) return setLoadFailed(true);
+    // Something was saved while this was loading, so this copy is already out of date
+    if (writes.current.pending) { writes.current.stale = true; return; }
+    if (seq !== writes.current.seq) return loadEntries();
+    setLoadFailed(false);
+    setEntries([...new Map(res.flatMap((r) => r.data).map((e) => [e.id, e])).values()].sort(byStart));
+    setRanges(spans.map(([from, to]) => [from.getTime(), to.getTime()]));
+  }, [childId, day]);
 
   useEffect(() => { loadBasics(); }, [loadBasics]);
   useEffect(() => { loadEntries(); }, [loadEntries]);
 
+  const reload = useCallback(() => { loadBasics(); loadEntries(); }, [loadBasics, loadEntries]);
+
+  // Refresh when the app is reopened or the connection returns, and follow midnight in History
   useEffect(() => {
-    if (!child) return;
-    const ch = supabase.channel('entries')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, () => loadEntries())
-      .subscribe();
-    const onVis = () => document.visibilityState === 'visible' && loadEntries();
+    const rollDay = () => {
+      const was = todayRef.current, is = startOfDay(new Date());
+      if (sameDay(was, is)) return;
+      todayRef.current = is;
+      setDay((d) => (sameDay(d, was) ? is : d));
+    };
+    const onVis = () => { if (document.visibilityState === 'visible') { rollDay(); reload(); } };
+    const iv = setInterval(rollDay, 30000);
     document.addEventListener('visibilitychange', onVis);
-    return () => { supabase.removeChannel(ch); document.removeEventListener('visibilitychange', onVis); };
-  }, [child, loadEntries]);
+    window.addEventListener('online', reload);
+    return () => { clearInterval(iv); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('online', reload); };
+  }, [reload]);
+
+  // Live updates from the other phones
+  const loadRef = useRef(loadEntries);
+  loadRef.current = loadEntries;
+  useEffect(() => {
+    if (!childId) return;
+    const ch = supabase.channel('entries')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'entries' }, () => loadRef.current())
+      .subscribe();
+    return () => { supabase.removeChannel(ch); };
+  }, [childId]);
+
+  // Runs one write to the database and keeps any overlapping refresh from undoing it on screen
+  const write = useCallback(async (query) => {
+    const w = writes.current;
+    w.pending++; w.seq++;
+    const res = await query;
+    w.pending--; w.seq++;
+    if (!w.pending && w.stale) { w.stale = false; loadRef.current(); }
+    return res;
+  }, []);
+  const putBack = useCallback((id, before) => {
+    setEntries((prev) => [...prev.filter((e) => e.id !== id), ...(before ? [before] : [])].sort(byStart));
+  }, []);
 
   // Optimistic save: update the screen first, then the server; roll back on failure.
   const save = useCallback(async (entry, { insert } = {}) => {
@@ -89,31 +140,38 @@ export default function Main({ session }) {
     const row = {
       ...entry,
       id: entry.id || uuid(),
-      child_id: child.id,
+      child_id: childId,
       updated_by: uid,
       updated_at: now,
       ...(isNew && !entry.created_by ? { created_by: uid, created_at: now } : {}),
     };
+    const before = entriesRef.current.find((e) => e.id === row.id);
     setEntries((prev) => [...prev.filter((e) => e.id !== row.id), row].sort(byStart));
-    const { error } = isNew
-      ? await supabase.from('entries').insert(row)
-      : await supabase.from('entries').update(row).eq('id', row.id);
+    const { data, error } = await write(isNew
+      ? supabase.from('entries').insert(row)
+      : supabase.from('entries').update(row).eq('id', row.id).select('id'));
     if (error) {
+      putBack(row.id, before);
       // The database refuses 'health' entries until the one-time Supabase step has been run
       showToast(t(row.type === 'health' && /entries_type_check/.test(error.message) ? 'healthSetup' : 'errSave'));
-      loadEntries();
+      return null;
+    }
+    if (!isNew && !data?.length) { // deleted on another phone in the meantime
+      putBack(row.id, null);
+      setSheet(null);
+      showToast(t('errGone'));
       return null;
     }
     return row;
-  }, [child, uid, loadEntries, showToast, t]);
+  }, [childId, uid, write, putBack, showToast, t]);
 
   const remove = useCallback(async (entry) => {
-    setEntries((prev) => prev.filter((e) => e.id !== entry.id));
+    putBack(entry.id, null);
     setSheet(null);
-    const { error } = await supabase.from('entries').delete().eq('id', entry.id);
-    if (error) { showToast(t('errSave')); loadEntries(); return; }
+    const { error } = await write(supabase.from('entries').delete().eq('id', entry.id));
+    if (error) { putBack(entry.id, entry); showToast(t('errSave')); return; }
     showToast(t('deleted'), [{ label: t('undo'), fn: () => save(entry, { insert: true }) }]);
-  }, [save, loadEntries, showToast, t]);
+  }, [save, write, putBack, showToast, t]);
 
   const undoNew = (row) => ({ label: t('undo'), fn: () => remove(row).then(() => setToast(null)) });
 
@@ -177,7 +235,12 @@ export default function Main({ session }) {
     return null;
   }, [entries]);
 
-  if (!childLoaded) return <div className="center"><div className="spinner" aria-label="Loading" /></div>;
+  // An older message must not sit on top of a form that has just opened
+  useEffect(() => { if (sheet) setToast(null); }, [sheet]);
+
+  if (loadFailed && (!childLoaded || (child && !ranges)))
+    return <div className="center"><div className="load-fail"><p>{t('errLoad')}</p><button className="btn primary big" onClick={reload}>{t('retry')}</button></div></div>;
+  if (!childLoaded || (child && !ranges)) return <div className="center"><div className="spinner" aria-label="Loading" /></div>;
   if (!child) return <SetupChild onDone={loadBasics} />;
 
   const tabs = [
@@ -203,9 +266,13 @@ export default function Main({ session }) {
         {festive && <div className="header-snowman">{festive.id === 'cny' ? <><Lantern size={34} /><Lantern size={42} /></> : <Snowman size={44} />}</div>}
       </header>
 
+      {loadFailed && (
+        <div className="load-banner" role="alert"><span>{t('errLoad')}</span><button className="btn" onClick={reload}>{t('retry')}</button></div>
+      )}
+
       <main>
         {tab === 'today' && <Home entries={entries} profiles={profiles} child={child} quick={quick} onOpen={setSheet} onTips={() => go('tips')} festive={festive} />}
-        {tab === 'history' && <History child={child} entries={entries} day={day} setDay={setDay} profiles={profiles} onOpen={setSheet} />}
+        {tab === 'history' && <History child={child} ranges={ranges} entries={entries} day={day} setDay={setDay} profiles={profiles} onOpen={setSheet} />}
         {tab === 'trends' && <Trends entries={entries} />}
         {tab === 'tips' && <Tips child={child} onFamily={() => go('family')} />}
         {tab === 'family' && <Account uid={uid} email={session.user.email} child={child} profiles={profiles} onChange={loadBasics} season={season} />}
@@ -226,7 +293,7 @@ export default function Main({ session }) {
         <div className="toast" role="status" key={toast.key}>
           <span>{toast.text}</span>
           {toast.actions.map((a, i) => (
-            <button key={i} onClick={() => a.fn()}>{a.label}</button>
+            <button key={i} onClick={(e) => { e.currentTarget.disabled = true; setToast(null); a.fn(); }}>{a.label}</button>
           ))}
         </div>
       )}

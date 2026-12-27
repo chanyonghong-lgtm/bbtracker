@@ -6,7 +6,7 @@ import Timeline, { DaySummary } from './Timeline';
 import Search from './Search';
 import { Chevron } from './Icons';
 
-export default function History({ child, entries, day, setDay, profiles, onOpen }) {
+export default function History({ child, ranges, entries, day, setDay, profiles, onOpen }) {
   const { t } = useSettings();
   const [searching, setSearching] = useState(false);
   const ws = startOfWeek(day);
@@ -16,7 +16,7 @@ export default function History({ child, entries, day, setDay, profiles, onOpen 
 
   return (
     <>
-      <Search child={child} entries={entries} profiles={profiles} onOpen={onOpen} active={searching} setActive={setSearching} onDay={(d) => { setDay(startOfDay(d)); window.scrollTo(0, 0); }} />
+      <Search child={child} ranges={ranges} entries={entries} profiles={profiles} onOpen={onOpen} active={searching} setActive={setSearching} onDay={(d) => { setDay(startOfDay(d)); window.scrollTo(0, 0); }} />
       {!searching && <>
       <div className="week">
         <button className="arrow" onClick={() => setDay(addDays(day, -7))} aria-label="Previous week"><Chevron dir="left" size={24} /></button>

@@ -50,6 +50,7 @@ npm run dev
 ```
 
 ## Notes
+- If saving a name says the login needs a setup, run this in Supabase → SQL Editor: `insert into public.profiles (id, display_name) select id, split_part(email, '@', 1) from auth.users on conflict (id) do nothing;`
 - Health on an existing setup: run this once in Supabase → SQL Editor: `alter table public.entries drop constraint if exists entries_type_check, add constraint entries_type_check check (type in ('sleep', 'solids', 'diaper', 'health'));`
 - Profile photos on an existing setup: run this once in Supabase → SQL Editor: `alter table public.children add column if not exists photo text;`
 - Updating an existing setup: milk and tips need no database change. Upload the changed files to GitHub and Vercel redeploys automatically.

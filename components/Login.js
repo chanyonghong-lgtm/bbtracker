@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useSettings } from '@/lib/i18n';
+import { errText } from '@/lib/errors';
 import { LangSwitch } from './Account';
 
 export default function Login() {
@@ -17,14 +18,14 @@ export default function Login() {
     setBusy(true);
     setMsg(null);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) setMsg({ err: error.message });
+    if (error) setMsg({ err: errText(error, t) });
     setBusy(false);
   }
 
   async function reset() {
     if (!email) return setMsg({ err: t('enterEmail') });
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: window.location.origin });
-    setMsg(error ? { err: error.message } : { ok: t('resetSent') });
+    setMsg(error ? { err: errText(error, t) } : { ok: t('resetSent') });
   }
 
   return (
